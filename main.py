@@ -19,6 +19,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
+from app import __version__
 from app.config import DICOM_PARSE_WORKERS, EVENT_DRAIN_TIMEOUT_SECONDS, EXPIRY_INTERVAL_SECONDS
 from app.config import DICOM_STORAGE_DIR as _DICOM_STORAGE_DIR_STR
 from app.database import AsyncSessionLocal, Base, engine
@@ -178,7 +179,7 @@ app = FastAPI(
         "Provides DICOMweb (STOW-RS, WADO-RS, QIDO-RS) plus Azure-specific APIs "
         "(Change Feed, Extended Query Tags, Operations)."
     ),
-    version="0.4.0",
+    version=__version__,
     lifespan=lifespan,
 )
 
