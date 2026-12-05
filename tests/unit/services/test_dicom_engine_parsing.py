@@ -3,10 +3,10 @@
 Tests cover:
 - UID validation (5 tests)
 - Metadata extraction (8 tests)
-- DICOM JSON conversion (6 tests)
+- DICOM JSON conversion (10 tests)
 - Error handling (6 tests)
 
-Total: 25 tests targeting 85%+ coverage of app/services/dicom_engine.py
+Total: 29 tests targeting 85%+ coverage of app/services/dicom_engine.py
 """
 
 import os
@@ -216,7 +216,7 @@ def test_extract_metadata_integer_coercion():
     assert meta["series_number"] is None
 
 
-# ── DICOM JSON Conversion (6 tests) ───────────────────────────────
+# ── DICOM JSON Conversion (10 tests) ──────────────────────────────
 
 
 def test_convert_dataset_to_dicom_json():
@@ -244,17 +244,72 @@ def test_json_tag_format_eight_hex_digits():
 
 
 def test_json_value_array_for_multi_value():
-    """Multi-valued numeric elements produce a Value array with multiple items."""
+    """Multi-valued elements produce one Value entry per value (PS3.18 F.2.4)."""
     ds = Dataset()
-    ds.add_new(pydicom.tag.Tag(0x0028, 0x1050), "DS", ["40", "80"])  # WindowCenter
+    ds.add_new(pydicom.tag.Tag(0x0028, 0x0030), "DS", "0.703125\\0.703125")  # PixelSpacing
+    ds.add_new(pydicom.tag.Tag(0x0020, 0x0037), "DS", "1\\0\\0\\0\\1\\0")  # ImageOrientationPatient
+    ds.add_new(pydicom.tag.Tag(0x0018, 0x0086), "IS", "1\\2")  # EchoNumbers
+    ds.add_new(pydicom.tag.Tag(0x0008, 0x0008), "CS", "ORIGINAL\\PRIMARY\\M")  # ImageType
+    ds.add_new(
+        pydicom.tag.Tag(0x0008, 0x1060), "PN", "Smith^John\\Doe^Jane"
+    )  # NameOfPhysiciansReadingStudy
     result = dataset_to_dicom_json(ds)
 
-    tag = "00281050"
-    assert tag in result
-    # DS is a string VR, so multi-value may be a single concatenated string
-    # depending on pydicom's handling. The key test is that Value is an array.
-    assert "Value" in result[tag]
-    assert isinstance(result[tag]["Value"], list)
+    assert result["00280030"]["Value"] == [0.703125, 0.703125]
+    assert result["00200037"]["Value"] == [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+    assert result["00180086"]["Value"] == [1, 2]
+    assert result["00080008"]["Value"] == ["ORIGINAL", "PRIMARY", "M"]
+    assert result["00081060"]["Value"] == [{"Alphabetic": "Smith^John"}, {"Alphabetic": "Doe^Jane"}]
+
+
+def test_json_decimal_and_integer_strings_are_numbers():
+    """DS and IS values are JSON Numbers (PS3.18 Table F.2.3-1), not strings."""
+    ds = Dataset()
+    ds.add_new(pydicom.tag.Tag(0x0018, 0x0050), "DS", "3.0")  # SliceThickness
+    ds.add_new(pydicom.tag.Tag(0x0020, 0x0013), "IS", "42")  # InstanceNumber
+    result = dataset_to_dicom_json(ds)
+
+    assert result["00180050"]["Value"] == [3.0]
+    assert isinstance(result["00180050"]["Value"][0], float)
+    assert result["00200013"]["Value"] == [42]
+    assert isinstance(result["00200013"]["Value"][0], int)
+
+
+def test_json_empty_values_in_multi_value_are_null():
+    """An empty value within a multi-valued element is null (PS3.18 F.2.5)."""
+    ds = Dataset()
+    ds.add_new(pydicom.tag.Tag(0x0028, 0x1050), "DS", "40\\")  # WindowCenter
+    ds.add_new(pydicom.tag.Tag(0x0008, 0x0008), "CS", "ORIGINAL\\\\M")  # ImageType
+    result = dataset_to_dicom_json(ds)
+
+    assert result["00281050"]["Value"] == [40.0, None]
+    assert result["00080008"]["Value"] == ["ORIGINAL", None, "M"]
+
+
+def test_json_empty_element_omits_value():
+    """An element with no values has a vr but no Value key."""
+    from pydicom.dataelem import DataElement
+
+    ds = Dataset()
+    ds.add(DataElement(pydicom.tag.Tag(0x0018, 0x0050), "DS", ""))
+    ds.add(DataElement(pydicom.tag.Tag(0x0020, 0x0011), "IS", ""))
+    ds.add(DataElement(pydicom.tag.Tag(0x0008, 0x103E), "LO", ""))
+    result = dataset_to_dicom_json(ds)
+
+    assert result["00180050"] == {"vr": "DS"}
+    assert result["00200011"] == {"vr": "IS"}
+    assert result["0008103E"] == {"vr": "LO"}
+
+
+def test_json_attribute_tag_is_eight_hex_digits():
+    """AT values are 8-hex-digit strings (PS3.18 F.2.3), one per value."""
+    ds = Dataset()
+    ds.add_new(
+        pydicom.tag.Tag(0x0028, 0x0009), "AT", [0x00181063, 0x00181065]
+    )  # FrameIncrementPointer
+    result = dataset_to_dicom_json(ds)
+
+    assert result["00280009"]["Value"] == ["00181063", "00181065"]
 
 
 def test_json_person_name_alphabetic_format():
