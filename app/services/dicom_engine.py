@@ -7,13 +7,17 @@ model (PS3.18 F.2) used by DICOMweb APIs.
 
 import asyncio
 import logging
+import math
 import os
 import re
+from collections.abc import Callable
 from typing import Any
 
 import aiofiles
 import pydicom
+from pydicom.dataelem import DataElement
 from pydicom.dataset import Dataset
+from pydicom.multival import MultiValue
 
 from app.config import DICOM_STORAGE_DIR as STORAGE_DIR
 
@@ -45,15 +49,15 @@ def _validate_uid(uid: str) -> bool:
     return True
 
 
-# DICOM VR types that produce string values in JSON
+# DICOM VR types that produce string values in JSON.  DS and IS are text in
+# Part 10 but JSON Numbers in PS3.18 Table F.2.3-1, so they are handled
+# separately.
 _STRING_VRS = {
     "AE",
     "AS",
     "CS",
     "DA",
-    "DS",
     "DT",
-    "IS",
     "LO",
     "LT",
     "PN",
@@ -93,6 +97,47 @@ def parse_dicom(data: bytes) -> Dataset:
 
     ds = pydicom.dcmread(BytesIO(data), force=True)
     return ds
+
+
+def _element_values(elem: DataElement) -> list[Any]:
+    """Return an element's values as a list with one entry per value.
+
+    pydicom exposes a multi-valued element as a ``MultiValue``; calling
+    ``str()`` on it yields a Python list literal such as
+    ``"[0.703125, 0.703125]"`` rather than the individual values.
+    """
+    if isinstance(elem.value, MultiValue):
+        return list(elem.value)
+    return [elem.value]
+
+
+def _is_blank(value: Any) -> bool:
+    return value is None or not str(value).strip()
+
+
+def _to_json_number(value: Any, convert: Callable[[Any], int | float]) -> int | float | str | None:
+    """Convert a DS/IS value to a JSON number.
+
+    Blank values become ``None`` (JSON ``null``), the PS3.18 F.2.5 encoding
+    of an empty value within a multi-valued element.  Values that are not
+    finite numbers are passed through as trimmed text rather than dropped,
+    so a malformed file still round-trips what it contains.
+    """
+    if _is_blank(value):
+        return None
+    try:
+        number = convert(value)
+    except (TypeError, ValueError):
+        return str(value).strip()
+    if isinstance(number, float) and not math.isfinite(number):
+        return str(value).strip()
+    return number
+
+
+def _set_value(entry: dict[str, Any], values: list[Any]) -> None:
+    """Set ``Value`` unless every value is empty (PS3.18 F.2.5 omits it)."""
+    if any(v is not None for v in values):
+        entry["Value"] = values
 
 
 def dataset_to_dicom_json(
@@ -138,13 +183,23 @@ def dataset_to_dicom_json(
                     for item in elem.value
                 ]
         elif elem.VR == "PN":
-            if elem.value:
-                name = str(elem.value)
-                entry["Value"] = [{"Alphabetic": name}]
+            _set_value(
+                entry,
+                [None if _is_blank(v) else {"Alphabetic": str(v)} for v in _element_values(elem)],
+            )
+        elif elem.VR == "DS":
+            _set_value(entry, [_to_json_number(v, float) for v in _element_values(elem)])
+        elif elem.VR == "IS":
+            _set_value(entry, [_to_json_number(v, int) for v in _element_values(elem)])
+        elif elem.VR == "AT":
+            # PS3.18 F.2.3: an attribute tag is an 8-hex-digit string
+            # ("00181063"), not pydicom's "(0018,1063)" repr.
+            _set_value(
+                entry,
+                [None if v is None else f"{int(v):08X}" for v in _element_values(elem)],
+            )
         elif elem.VR in _STRING_VRS:
-            if elem.value is not None and str(elem.value).strip():
-                val = str(elem.value)
-                entry["Value"] = [val]
+            _set_value(entry, [None if _is_blank(v) else str(v) for v in _element_values(elem)])
         elif elem.VR in ("FL", "FD", "SL", "SS", "UL", "US", "SV", "UV"):
             if elem.value is not None:
                 if elem.VM > 1:
@@ -165,8 +220,7 @@ def dataset_to_dicom_json(
                 # DCM blob on disk.
                 pass
         else:
-            if elem.value is not None and str(elem.value).strip():
-                entry["Value"] = [str(elem.value)]
+            _set_value(entry, [None if _is_blank(v) else str(v) for v in _element_values(elem)])
 
         result[tag_str] = entry
 
