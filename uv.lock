@@ -118,7 +118,7 @@ wheels = [
 
 [[package]]
 name = "azure-dicom-service-emulator"
-version = "0.4.0"
+version = "0.4.1"
 source = { editable = "." }
 dependencies = [
     { name = "aiofiles" },
@@ -128,7 +128,6 @@ dependencies = [
     { name = "httpx" },
     { name = "numpy" },
     { name = "pillow" },
-    { name = "pillow-jpls" },
     { name = "pydicom" },
     { name = "pyyaml" },
     { name = "sqlalchemy", extra = ["asyncio"] },
@@ -172,7 +171,6 @@ requires-dist = [
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.13.0" },
     { name = "numpy", specifier = ">=2.4.4" },
     { name = "pillow", specifier = ">=11.0.0" },
-    { name = "pillow-jpls", specifier = ">=1.0.0" },
     { name = "pydicom", specifier = ">=3.0.1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0.0" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=1.3.0" },
@@ -1367,22 +1365,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/01/4a/9202e8d11714c1fc5951f2e1ef362f2d7fbc595e1f6717971d5dd750e969/pillow-12.1.1-cp314-cp314t-win32.whl", hash = "sha256:d2912fd8114fc5545aa3a4b5576512f64c55a03f3ebcca4c10194d593d43ea36", size = 6438736, upload-time = "2026-02-11T04:22:46.347Z" },
     { url = "https://files.pythonhosted.org/packages/f3/ca/cbce2327eb9885476b3957b2e82eb12c866a8b16ad77392864ad601022ce/pillow-12.1.1-cp314-cp314t-win_amd64.whl", hash = "sha256:4ceb838d4bd9dab43e06c363cab2eebf63846d6a4aeaea283bbdfd8f1a8ed58b", size = 7182894, upload-time = "2026-02-11T04:22:48.114Z" },
     { url = "https://files.pythonhosted.org/packages/ec/d2/de599c95ba0a973b94410477f8bf0b6f0b5e67360eb89bcb1ad365258beb/pillow-12.1.1-cp314-cp314t-win_arm64.whl", hash = "sha256:7b03048319bfc6170e93bd60728a1af51d3dd7704935feb228c4d4faab35d334", size = 2546446, upload-time = "2026-02-11T04:22:50.342Z" },
-]
-
-[[package]]
-name = "pillow-jpls"
-version = "1.3.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "pillow" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/87/4d/75a8080a8d7c9414dcf9b44dc38269f19513ca1e807734ae6b665007b284/pillow_jpls-1.3.2.tar.gz", hash = "sha256:9cb643dd50c8fa848c16fe5e41350049ca762499e22cf5fb4cd5f67ae2c027d1", size = 817964, upload-time = "2023-12-31T14:46:53.788Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/14/cd/fd25d686ff392fedb8fa6d6ea01ff4e68de80e32a4f9c05e5361446ed51a/pillow_jpls-1.3.2-cp312-cp312-macosx_10_15_x86_64.whl", hash = "sha256:d64f4df3c385466aa897a1c70ffe4ecf91c611ca77f524321ddaf3969daede92", size = 232687, upload-time = "2023-12-31T14:46:28.571Z" },
-    { url = "https://files.pythonhosted.org/packages/0f/56/3351e9777cfb3021a876ab1bd9a7553ae68601975430ddf641ea7e52c0b5/pillow_jpls-1.3.2-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:c822fafda531bc047068663722f86fb67083b572957b38fbc818b6339a817302", size = 221565, upload-time = "2023-12-31T14:46:30.154Z" },
-    { url = "https://files.pythonhosted.org/packages/89/62/7f98eeb076059ea3cd575c5c55225f0ae457bed2a46592aa3d614cb868e0/pillow_jpls-1.3.2-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:8b4740afc7555fb7bce95d6c507069fc0cc9800892e336dba18c5302ef7364a5", size = 305246, upload-time = "2023-12-31T14:46:31.176Z" },
-    { url = "https://files.pythonhosted.org/packages/fc/74/9a0f4254276376d16fd7ce4b9c11af4b65656995ef569edec1963d849de6/pillow_jpls-1.3.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:e837011ad129ff9d2f0c17087856eeb493b208816f41ef82daa21d7cd21fcd53", size = 305040, upload-time = "2023-12-31T14:46:32.736Z" },
-    { url = "https://files.pythonhosted.org/packages/8e/dc/3f1fee71c7648f98870b657584eb30051a5c7c28ebbf94a98fe309bd7476/pillow_jpls-1.3.2-cp312-cp312-win_amd64.whl", hash = "sha256:ac607508232cdafb09e77f5280211e25d7678152edb0885f0dd374e0b651e2c2", size = 200020, upload-time = "2023-12-31T14:46:34.336Z" },
 ]
 
 [[package]]
