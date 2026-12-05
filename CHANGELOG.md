@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-05
+
+### Changed
+- **DICOM JSON output now conforms to PS3.18** (matches Azure DICOM Service).
+  This changes response values for metadata (WADO-RS) and search (QIDO-RS):
+  - `DS` and `IS` values are JSON **numbers**, not strings
+    (e.g. `SliceThickness` `"2.5"` → `2.5`, `InstanceNumber` `"1"` → `1`).
+    Values that cannot be parsed as finite numbers are still returned as text.
+  - Multi-valued elements return one array entry per value. Previously they
+    returned a single string such as `"[0.703125, 0.703125]"`.
+  - `AT` values are 8-hex-digit strings (`"00181063"`), not `"(0018,1063)"`.
+  - Empty values within a multi-valued element are `null`; the `Value` key is
+    omitted when every value is empty.
+
+  Clients that parsed the old string output for these VRs need updating.
+- GitHub Actions bumped to latest pinned SHAs: `actions/checkout` v7.0.1,
+  `astral-sh/setup-uv` v8.2.0, `docker/setup-qemu-action` v4.4.0,
+  `docker/setup-buildx-action` v4.4.1, `docker/login-action` v4.2.0.
+
+### Removed
+- Unused `pillow-jpls` dependency. It was never imported, and pydicom does not
+  use it for JPEG-LS (pydicom's JPEG-LS decoders are `gdcm`, `pylibjpeg` and
+  `pyjpegls`), so there is no behavior change. It had no wheels for Python
+  3.13/3.14 and could not be built from source with GCC 15.
+
+### Fixed
+- OpenAPI docs (`/docs`) reported version `0.4.0`; the app version is now read
+  from `app.__version__`.
+
 ## [0.4.1] - 2026-06-01
 
 ### Added
